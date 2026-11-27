@@ -28,10 +28,16 @@ export async function processPdfUpload(
   userId: string,
   conversationId?: string,
   userMessage?: string,
-): Promise<{ documentId: string; name: string; chunks: number; answer?: string }> {
+): Promise<{ documentId: string; name: string; chunks: number; answer?: string; answerError?: string }> {
   const prisma = getPrismaClient();
 
   const extractedText = await extractPdfText(file.path);
+  if (!extractedText.trim()) {
+    throw Object.assign(
+      new Error("No readable text was found in this PDF. Scanned/image-only PDFs are not supported yet."),
+      { statusCode: 422 },
+    );
+  }
 
   let document: { id: string };
 
@@ -144,17 +150,34 @@ export async function processPdfUpload(
     })),
   });
 
+  const indexingError =
+    chunks.length > 0 && results.length === 0
+      ? "The PDF was uploaded, but its text could not be indexed. Check your embedding API key and try asking again."
+      : undefined;
+
   let answer: string | undefined;
+  let answerError: string | undefined = indexingError;
   if (userMessage?.trim()) {
     try {
       const answerResult = await answerPdfQuestion(userMessage.trim(), document.id, userId, false);
       answer = answerResult.answer;
+      answerError = undefined;
     } catch (err) {
       logger.error({ err, documentId: document.id }, "Failed to answer question on PDF upload");
+      answerError =
+        err instanceof Error && err.message
+          ? err.message
+          : "The PDF was uploaded, but the AI could not answer your question. Please try again.";
     }
   }
 
-  return { documentId: document.id, name: file.originalname, chunks: chunks.length, answer };
+  return {
+    documentId: document.id,
+    name: file.originalname,
+    chunks: chunks.length,
+    answer,
+    answerError,
+  };
 }
 
 export async function getPdfFilePath(documentId: string): Promise<string> {
@@ -189,10 +212,18 @@ export async function answerPdfQuestion(
   userId: string,
   saveUserMessage: boolean = true,
 ): Promise<{ answer: string }> {
+  const prisma = getPrismaClient();
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: documentId },
+    select: { id: true, userId: true, storagePath: true },
+  });
+  if (!conversation || conversation.userId !== userId) {
+    throw Object.assign(new Error("Document not found"), { statusCode: 404 });
+  }
+
   let store = documentStores.get(documentId);
 
   if (!store) {
-    const prisma = getPrismaClient();
     const embeddings = await prisma.pdfEmbedding.findMany({
       where: { conversationId: documentId },
       orderBy: { chunkIndex: "asc" },
@@ -213,17 +244,11 @@ export async function answerPdfQuestion(
   }
 
   if (!store) {
-    const prisma = getPrismaClient();
-    const conv = await prisma.conversation.findUnique({
-      where: { id: documentId },
-      select: { storagePath: true },
-    });
-
-    if (!conv?.storagePath) {
+    if (!conversation.storagePath) {
       throw Object.assign(new Error("Document not found. Please upload the PDF again."), { statusCode: 404 });
     }
 
-    const signedUrl = await getSignedUrl(conv.storagePath, "pdfs");
+    const signedUrl = await getSignedUrl(conversation.storagePath, "pdfs");
     const response = await fetch(signedUrl);
     if (!response.ok) {
       throw Object.assign(new Error("Failed to retrieve document from storage"), { statusCode: 500 });
@@ -291,7 +316,7 @@ export async function answerPdfQuestion(
     return { answer: "No relevant content found in the document to answer your question." };
   }
 
-  const MAX_CONTEXT_CHARS = 3000;
+  const MAX_CONTEXT_CHARS = 6000;
   const truncated = context.length > MAX_CONTEXT_CHARS ? context.slice(0, MAX_CONTEXT_CHARS) + "\n\n[...]" : context;
 
   const prompt = pdfRagPrompt(truncated, question);
@@ -301,14 +326,17 @@ export async function answerPdfQuestion(
   try {
     const userKey = await getUserKey(userId, "nvidia");
     const completion = await nvidia.chatCompletion([
-      { role: "system", content: "You are a document analysis assistant. Answer concisely based only on the provided context." },
+      {
+        role: "system",
+        content:
+          "You are a helpful document analysis assistant. Ground your response in the provided document context. You may summarize, analyze, evaluate, or give constructive feedback based on the document's contents, and only state something is missing if the required facts are not in the document.",
+      },
       { role: "user", content: `Context:\n${truncated}\n\nQuestion: ${question}` },
     ], userKey ? { apiKey: userKey } : {});
     const answer = completion.choices[0]?.message?.content || "No response generated.";
 
     logger.info({ answerLength: answer.length }, "answerPdfQuestion response");
 
-    const prisma = getPrismaClient();
     const ops: any[] = [];
     if (saveUserMessage) {
       ops.push(

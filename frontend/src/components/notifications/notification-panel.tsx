@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/toast'
 import { config as appConfig } from '@/config'
 import { cn } from '@/lib/utils'
 import {
-  Bell, Mail, CheckSquare, Flame, Info, Check, Trash2, X
+  Bell, CheckSquare, Flame, Info, Check, Trash2, X
 } from 'lucide-react'
 
 export function NotificationPanel() {
@@ -24,7 +24,7 @@ export function NotificationPanel() {
     queryFn: () => notificationsService.getNotifications(),
   })
 
-  const notifications = data?.notifications || []
+  const notifications = (data?.notifications || []).filter((n) => n.type !== 'mail')
   const unreadCount = notifications.filter((n) => !n.isRead).length
 
   // Mutations
@@ -54,7 +54,6 @@ export function NotificationPanel() {
     const token = localStorage.getItem(appConfig.auth.tokenKey)
     if (!token) return
 
-    // Connect to backend Socket.io server (port 5001)
     const backendPort = import.meta.env.VITE_BACKEND_PORT || '5001'
     const socketUrl = import.meta.env.VITE_SOCKET_URL || `${window.location.protocol}//${window.location.hostname}:${backendPort}`
 
@@ -65,11 +64,9 @@ export function NotificationPanel() {
     })
 
     socket.on('new_notification', (newNotif: AppNotification) => {
-      addToast(`🔔 ${newNotif.title}`)
+      if (newNotif.type === 'mail') return
+      addToast(newNotif.title)
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
-      if (newNotif.type === 'mail') {
-        queryClient.invalidateQueries({ queryKey: ['mail-threads'] })
-      }
     })
 
     return () => {
@@ -94,8 +91,6 @@ export function NotificationPanel() {
 
   const getNotifIcon = (type: string) => {
     switch (type) {
-      case 'mail':
-        return <Mail className="size-3.5 text-cyan-400 shrink-0" />
       case 'task':
         return <CheckSquare className="size-3.5 text-emerald-400 shrink-0" />
       case 'habit':
@@ -111,12 +106,12 @@ export function NotificationPanel() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative size-8 flex items-center justify-center text-base-400 hover:text-base-200 hover:bg-base-800 rounded transition-colors"
+        className="relative size-8 flex items-center justify-center text-base-400 hover:text-base-100 hover:bg-base-800/80 rounded-xl transition-colors cursor-pointer"
         title="Notifications"
       >
         <Bell className="size-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 size-2 rounded-full bg-accent animate-pulse" />
+          <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent animate-pulse" />
         )}
       </button>
 
@@ -124,13 +119,13 @@ export function NotificationPanel() {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 z-50 w-80 md:w-96 bg-sidebar border border-sidebar-border rounded-lg shadow-2xl flex flex-col font-mono text-xs overflow-hidden">
+          <div className="absolute right-0 mt-2 z-50 w-80 md:w-96 bg-surface/95 backdrop-blur-md border border-base-800/80 rounded-2xl shadow-2xl flex flex-col text-xs overflow-hidden">
             {/* Header */}
-            <div className="p-3 border-b border-sidebar-border flex items-center justify-between bg-base-950">
+            <div className="px-4 py-3 border-b border-base-800/70 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-base-100 uppercase tracking-wider">Notifications</span>
+                <span className="font-semibold text-[13px] text-base-100">Notifications</span>
                 {unreadCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-accent/20 text-accent font-bold text-[10px]">
+                  <span className="px-2 py-0.5 rounded-full bg-accent-muted text-accent font-medium text-[10px]">
                     {unreadCount} new
                   </span>
                 )}
@@ -141,7 +136,7 @@ export function NotificationPanel() {
                   <button
                     type="button"
                     onClick={() => markAllReadMutation.mutate()}
-                    className="p-1 text-base-400 hover:text-accent"
+                    className="p-1.5 rounded-lg text-base-400 hover:text-accent hover:bg-base-800/60 transition-colors cursor-pointer"
                     title="Mark all as read"
                   >
                     <Check className="size-3.5" />
@@ -151,7 +146,7 @@ export function NotificationPanel() {
                   <button
                     type="button"
                     onClick={() => clearAllMutation.mutate()}
-                    className="p-1 text-base-400 hover:text-rose-400"
+                    className="p-1.5 rounded-lg text-base-400 hover:text-rose-400 hover:bg-base-800/60 transition-colors cursor-pointer"
                     title="Clear all"
                   >
                     <Trash2 className="size-3.5" />
@@ -160,7 +155,7 @@ export function NotificationPanel() {
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-1 text-base-500 hover:text-base-200"
+                  className="p-1.5 rounded-lg text-base-500 hover:text-base-200 hover:bg-base-800/60 transition-colors cursor-pointer"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -168,17 +163,17 @@ export function NotificationPanel() {
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex border-b border-sidebar-border bg-base-900/50 p-1 gap-1 text-[10px]">
-              {['all', 'mail', 'task', 'habit'].map((t) => (
+            <div className="flex border-b border-base-800/70 bg-base-950/30 p-1.5 gap-1 text-[11px]">
+              {['all', 'task', 'habit'].map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setFilterType(t)}
                   className={cn(
-                    'flex-1 py-1 rounded uppercase font-bold transition-colors text-center',
+                    'flex-1 py-1.5 rounded-xl capitalize font-medium transition-colors text-center cursor-pointer',
                     filterType === t
-                      ? 'bg-accent/20 text-accent border border-accent/30'
-                      : 'text-base-400 hover:text-base-200 hover:bg-base-800/40'
+                      ? 'bg-accent-muted text-accent border border-accent/25'
+                      : 'text-base-400 hover:text-base-200 hover:bg-base-800/40 border border-transparent'
                   )}
                 >
                   {t}
@@ -187,11 +182,11 @@ export function NotificationPanel() {
             </div>
 
             {/* List */}
-            <div className="max-h-80 overflow-y-auto divide-y divide-base-850">
+            <div className="max-h-80 overflow-y-auto divide-y divide-base-800/50">
               {filteredNotifications.length === 0 ? (
-                <div className="p-8 text-center text-base-500 space-y-1">
+                <div className="p-8 text-center text-base-500 space-y-2">
                   <Bell className="size-6 mx-auto text-base-700" />
-                  <div>No notifications</div>
+                  <div className="text-[12px]">No notifications</div>
                 </div>
               ) : (
                 filteredNotifications.map((notif) => (
@@ -199,23 +194,23 @@ export function NotificationPanel() {
                     key={notif.id}
                     onClick={() => handleNotificationClick(notif)}
                     className={cn(
-                      'p-3 cursor-pointer transition-colors flex items-start gap-2.5 hover:bg-base-900/60',
-                      !notif.isRead && 'bg-accent-muted/20'
+                      'p-3.5 cursor-pointer transition-colors flex items-start gap-3 hover:bg-base-900/50',
+                      !notif.isRead && 'bg-accent-muted/15'
                     )}
                   >
                     <div className="mt-0.5">{getNotifIcon(notif.type)}</div>
-                    <div className="flex-1 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className={cn('font-semibold text-xs', notif.isRead ? 'text-base-300' : 'text-base-100')}>
+                    <div className="flex-1 space-y-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn('font-medium text-[12px] truncate', notif.isRead ? 'text-base-300' : 'text-base-100')}>
                           {notif.title}
                         </span>
-                        <span className="text-[9px] text-base-500">
+                        <span className="text-[10px] text-base-500 shrink-0">
                           {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-base-400 font-sans line-clamp-2 leading-relaxed">{notif.message}</p>
+                      <p className="text-[11px] text-base-400 line-clamp-2 leading-relaxed">{notif.message}</p>
                     </div>
-                    {!notif.isRead && <span className="size-1.5 rounded-full bg-accent shrink-0 mt-1" />}
+                    {!notif.isRead && <span className="size-1.5 rounded-full bg-accent shrink-0 mt-1.5" />}
                   </div>
                 ))
               )}

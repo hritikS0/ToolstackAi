@@ -5,7 +5,6 @@ import {
   StickyNote,
   Flame,
   FolderOpen,
-  Mail,
   Trophy,
   Images,
   BrainCircuit,
@@ -21,7 +20,6 @@ export type ToolId =
   | 'notes'
   | 'habits'
   | 'projects'
-  | 'mail'
   | 'goals'
   | 'media'
   | 'brain'
@@ -78,14 +76,6 @@ export const TOOLS: Record<ToolId, Omit<ToolMeta, 'Component'> & { Component: Co
     icon: FolderOpen,
     description: 'Milestones, repos, and project deliverables',
     Component: lazy(() => import('@/pages/projects').then(m => ({ default: m.ProjectsPage }))),
-  },
-  mail: {
-    id: 'mail',
-    label: 'Mail',
-    path: '/mail',
-    icon: Mail,
-    description: 'Smart inbox, drafts, and messaging',
-    Component: lazy(() => import('@/pages/mail').then(m => ({ default: m.MailPage }))),
   },
   goals: {
     id: 'goals',

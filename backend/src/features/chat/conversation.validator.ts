@@ -6,7 +6,7 @@ export const conversationSchema = z.object({
 })
 
 export const messageSchema = z.object({
-     message:z.string().min(2).max(1000),
+     message: z.string().trim().min(1).max(8000),
      conversationId : z.string().min(1),
      userId : z.string().optional(),
      tools: z.object({

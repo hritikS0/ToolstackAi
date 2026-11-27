@@ -30,7 +30,20 @@ export async function createMessageService(
   touchConversation(messages.conversationId);
   return messages;
 }
-export async function getMessageService(conversationId: string) {
+export async function assertConversationOwner(conversationId: string, userId: string) {
+  const prisma = getPrismaClient();
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: { id: true, userId: true },
+  });
+  if (!conversation || conversation.userId !== userId) {
+    throw Object.assign(new Error("Conversation not found"), { statusCode: 404 });
+  }
+  return conversation;
+}
+
+export async function getMessageService(conversationId: string, userId: string) {
+    await assertConversationOwner(conversationId, userId);
     const prisma = getPrismaClient();
     const messages = await prisma.message.findMany({
       where: {

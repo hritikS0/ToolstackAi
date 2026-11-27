@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useInfiniteQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import {
-  MessageSquare, History, Settings, Mail,
+  MessageSquare, History, Settings,
   PanelLeftClose, PanelLeft, Palette, BrainCircuit, Images,
   ChevronDown, ChevronRight, Plus, Trophy, CheckSquare, Flame, StickyNote, FolderOpen,
   Pin, Trash2, Loader2, MoreHorizontal, Columns2, GripVertical
@@ -16,7 +16,6 @@ import { useWorkspaceLayout } from '@/store/workspace-layout'
 import type { ToolId } from '@/components/workspace/panel-registry'
 
 const navItems: { id: ToolId; icon: any; label: string; path: string }[] = [
-  { id: 'mail', icon: Mail, label: 'Mail', path: '/mail' },
   { id: 'tasks', icon: CheckSquare, label: 'Tasks', path: '/tasks' },
   { id: 'habits', icon: Flame, label: 'Habits', path: '/habits' },
   { id: 'projects', icon: FolderOpen, label: 'Projects', path: '/projects' },

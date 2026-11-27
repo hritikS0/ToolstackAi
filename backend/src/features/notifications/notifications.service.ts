@@ -95,7 +95,7 @@ export async function checkDueTaskAndHabitReminders() {
         if (!existing) {
           await createAndSendNotification(habit.userId, {
             type: "habit",
-            title: "Habit Streak Reminder 🔥",
+            title: "Habit Streak Reminder",
             message: `Don't break your streak! Complete "${habit.title}" today.`,
             link: "/habits",
           });

@@ -84,6 +84,7 @@ export interface PdfUploadResponse {
   name: string
   chunks: number
   answer?: string
+  answerError?: string
 }
 
 export interface PdfChatResponse {

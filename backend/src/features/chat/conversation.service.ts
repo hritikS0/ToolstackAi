@@ -74,10 +74,19 @@ export async function updateConversation(conversationId: string, userId: string,
   if (!conv || conv.userId !== userId) {
     throw Object.assign(new Error("Conversation not found"), { statusCode: 404 });
   }
+  const mergedSettings =
+    data.settings !== undefined
+      ? {
+          ...((conv.settings as Record<string, unknown> | null) || {}),
+          ...(data.settings as Record<string, unknown>),
+        }
+      : undefined;
+
   return prisma.conversation.update({
     where: { id: conversationId },
     data: {
-      title: data.title, settings: data.settings !== undefined ? data.settings : undefined
+      title: data.title,
+      settings: mergedSettings as any,
     },
   });
 }

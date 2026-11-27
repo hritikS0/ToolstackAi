@@ -23,6 +23,15 @@ export async function visionChat(
   conversationId: string,
   userId: string,
 ): Promise<{ answer: string; memorySaved: number }> {
+  const prisma = getPrismaClient();
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: { id: true, userId: true },
+  });
+  if (!conversation || conversation.userId !== userId) {
+    throw Object.assign(new Error("Conversation not found"), { statusCode: 404 });
+  }
+
   const apiKey = await getApiKeyForUser(userId);
   const model = process.env.NVIDIA_VISION_MODEL || "nvidia/nemotron-3.5-bolt-e4b";
 
@@ -71,7 +80,6 @@ export async function visionChat(
 
   const media = await saveMedia(file.path, file.originalname, mimeType, conversationId, userId, "image");
 
-  const prisma = getPrismaClient();
   await prisma.$transaction([
     prisma.message.create({
       data: { conversationId, role: "user", content: message, chatMediaId: media.id },

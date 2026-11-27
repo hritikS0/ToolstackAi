@@ -34,7 +34,9 @@ export async function getMessage(
         message: "conversationId is required as a query parameter",
       });
     }
-    const messages = await getMessageService(conversationId);
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ success: false, message: "Unauthorized" });
+    const messages = await getMessageService(conversationId, userId);
     res.status(200).json({ success: true, data: messages });
   } catch (error) {
     next(error);

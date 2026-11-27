@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import fs from "node:fs/promises";
 import { processPdfUpload, answerPdfQuestion, getPdfFilePath } from "./pdf.service.js";
 import { getPrismaClient } from "../../shared/db/prismaClient.js";
 
@@ -13,6 +14,11 @@ export async function uploadPdf(req: Request, res: Response, next: NextFunction)
     const result = await processPdfUpload(req.file, userId, conversationId, message);
     res.status(200).json({ success: true, data: result });
   } catch (err) {
+    // The upload helper removes the temp file on success. If extraction or
+    // validation fails first, make sure it is not left behind.
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
     next(err);
   }
 }

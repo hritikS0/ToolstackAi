@@ -1,7 +1,8 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @theme {
-  --font-sans: 'Geist Mono', 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
 
   --color-base-50: #f5f5f5;
@@ -27,9 +28,9 @@
   --color-sidebar-border: #222222;
   --color-workspace: #121212;
 
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 }
 
 * {
@@ -78,37 +79,254 @@ html {
   color-scheme: dark;
 }
 
-.prose {
-  --tw-prose-body: #cccccc;
-  --tw-prose-headings: #e0e0e0;
-  --tw-prose-links: #f59e0b;
-  --tw-prose-bold: #e0e0e0;
-  --tw-prose-code: #e0e0e0;
-  --tw-prose-code-bg: #2a2a2a;
-  --tw-prose-quotes: #888888;
-  --tw-prose-quote-borders: #2a2a2a;
-  --tw-prose-pre-bg: #141414;
-  --tw-prose-hr: #2a2a2a;
-  --tw-prose-invert-body: #cccccc;
+.chat-prose {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-base-200);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
-.prose :where(code):not(:where([class~="not-prose"] *)) {
-  background: var(--tw-prose-code-bg);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.875em;
+
+.chat-prose > *:first-child {
+  margin-top: 0 !important;
+}
+
+.chat-prose > *:last-child {
+  margin-bottom: 0 !important;
+}
+
+.chat-prose h1 {
+  font-size: 1.625rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-base-50);
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.chat-prose h2 {
+  font-size: 1.3125rem;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--color-base-50);
+  margin-top: 1.75rem;
+  margin-bottom: 0.625rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chat-prose h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--color-base-100);
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.chat-prose h4 {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-base-100);
+  margin-top: 1rem;
+  margin-bottom: 0.375rem;
+}
+
+@media (min-width: 640px) {
+  .chat-prose h1 {
+    font-size: 1.75rem;
+  }
+  .chat-prose h2 {
+    font-size: 1.375rem;
+  }
+  .chat-prose h3 {
+    font-size: 1.125rem;
+  }
+}
+
+.chat-prose p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-base-200);
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.chat-prose strong {
+  font-weight: 650;
+  color: var(--color-base-50);
+}
+
+.chat-prose em {
+  font-style: italic;
+  color: var(--color-base-200);
+}
+
+.chat-prose ul,
+.chat-prose ol {
+  font-size: 15px;
+  line-height: 1.7;
+  padding-left: 1.4rem;
+  margin-top: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+
+.chat-prose ul {
+  list-style-type: disc;
+}
+
+.chat-prose ul ul {
+  list-style-type: circle;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.chat-prose ul ul ul {
+  list-style-type: square;
+}
+
+.chat-prose ol {
+  list-style-type: decimal;
+}
+
+.chat-prose ol ol {
+  list-style-type: lower-alpha;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.chat-prose li {
+  margin-top: 0.35rem;
+  margin-bottom: 0.35rem;
+  padding-left: 0.25rem;
+}
+
+.chat-prose li > p {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.chat-prose li::marker {
+  color: var(--color-base-400);
+}
+
+.chat-prose li:has(> input[type="checkbox"]) {
+  list-style-type: none;
+  margin-left: -1.15rem;
+}
+
+.chat-prose input[type="checkbox"] {
+  accent-color: var(--color-accent);
+  margin-right: 0.5rem;
+  transform: translateY(1px);
+}
+
+.chat-prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(var(--color-accent-rgb, 245, 158, 11), 0.45);
+  transition: text-decoration-color 0.15s ease;
+}
+
+.chat-prose a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.chat-prose hr {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 1.5rem 0;
+}
+
+.chat-prose :not(pre) > code {
   font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-base-100);
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
 }
-.prose :where(pre):not(:where([class~="not-prose"] *)) {
-  border: 1px solid #2a2a2a;
-  border-radius: 4px;
+
+.chat-prose blockquote {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--color-accent);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0 10px 10px 0;
+  color: var(--color-base-300);
 }
-.prose :where(p):not(:where([class~="not-prose"] *)) {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
+
+.chat-prose blockquote p {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
 }
-.prose :where(ul, ol):not(:where([class~="not-prose"] *)) {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
+
+/* Syntax Highlighting (highlight.js dark theme) */
+.hljs {
+  color: #e4e4e7;
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #71717a;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #c084fc;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag .hljs-attr {
+  color: #fbbf24;
+}
+.hljs-string,
+.hljs-doctag {
+  color: #34d399;
+}
+.hljs-title,
+.hljs-section,
+.hljs-selector-id {
+  color: #60a5fa;
+  font-weight: 600;
+}
+.hljs-type,
+.hljs-class .hljs-title {
+  color: #f472b6;
+}
+.hljs-tag,
+.hljs-name,
+.hljs-attribute {
+  color: #93c5fd;
+}
+.hljs-regexp,
+.hljs-link {
+  color: #2dd4bf;
+}
+.hljs-symbol,
+.hljs-bullet,
+.hljs-built_in {
+  color: #fb923c;
+}
+.hljs-meta {
+  color: #a1a1aa;
+}
+.hljs-addition {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.1);
+}
+.hljs-deletion {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
 }
 
 @keyframes cursor-blink {

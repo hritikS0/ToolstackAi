@@ -40,8 +40,8 @@ export function AppLayout() {
         )}
 
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="shrink-0 h-11 flex items-center justify-between px-4 border-b border-base-800">
-            <button type="button" onClick={() => setMobileOpen(true)} className="md:hidden size-8 flex items-center justify-center text-base-400 hover:text-base-200">
+          <div className="relative z-30 shrink-0 h-12 flex items-center justify-between px-4 border-b border-base-800/50 bg-workspace/80 backdrop-blur-md">
+            <button type="button" onClick={() => setMobileOpen(true)} className="md:hidden size-8 rounded-xl flex items-center justify-center text-base-400 hover:text-base-100 hover:bg-base-800/80 transition-colors">
               <Menu className="size-4" />
             </button>
             <div className="flex-1" />

@@ -1095,7 +1095,7 @@ export function HabitsPage() {
                     }}
                     options={[
                       { value: 'all', label: 'All Habits Overview' },
-                      ...activeHabits.map(h => ({ value: h.id, label: `${h.title} (🔥 ${h.currentStreak || 0}d)` })),
+                      ...activeHabits.map(h => ({ value: h.id, label: `${h.title} (${h.currentStreak || 0}d streak)` })),
                     ]}
                     className="w-48 shrink-0"
                     buttonClassName="h-8 py-0 px-2.5 text-[12px] bg-surface"

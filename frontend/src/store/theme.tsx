@@ -65,7 +65,6 @@ function applyTheme(theme: ThemeConfig) {
   root.style.setProperty('--color-base-950', c.base950)
 
   root.style.setProperty('--font-mono', theme.typography.fontFamily)
-  root.style.setProperty('--font-sans', theme.typography.fontFamily)
   root.style.fontSize = theme.typography.fontSize
 
   const radii = theme.borderRadius === 'sharp' ? '2px' : theme.borderRadius === 'medium' ? '4px' : '6px'

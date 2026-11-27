@@ -22,7 +22,7 @@ services:
       - key: NVIDIA_VISION_MODEL
         value: nvidia/nemotron-nano-12b-v2-vl
       - key: NVIDIA_EMBED_MODEL
-        value: nvidia/llama-nemotron-embed-vl-1b-v2
+        value: nvidia/nemotron-3.5-embed-8b
       - key: SUPABASE_URL
         value: https://example.supabase.co
       - key: SUPABASE_SERVICE_ROLE_KEY

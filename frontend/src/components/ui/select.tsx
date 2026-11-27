@@ -49,18 +49,18 @@ export function Select({
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          'w-full flex items-center justify-between rounded-[4px] border border-base-800 bg-base-950 px-2.5 py-1.5 text-[11px] text-base-200 outline-none hover:text-base-100 transition-colors font-mono text-left',
+          'w-full flex items-center justify-between rounded-xl border border-base-800/80 bg-surface/90 px-3 py-2 text-[12px] text-base-200 outline-none hover:text-base-100 hover:border-base-700 transition-colors text-left cursor-pointer',
           buttonClassName
         )}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
-        <ChevronDown className="size-3 text-base-500 shrink-0 ml-1.5" />
+        <ChevronDown className="size-3.5 text-base-500 shrink-0 ml-1.5" />
       </button>
 
       {open && (
         <div
           className={cn(
-            'absolute left-0 mt-1 w-full max-h-48 overflow-y-auto rounded-[4px] border border-base-800 bg-base-950 p-1 shadow-xl z-50 font-mono scrollbar-thin',
+            'absolute left-0 mt-1.5 w-full max-h-52 overflow-y-auto rounded-2xl border border-base-800/80 bg-surface/95 backdrop-blur-md p-1.5 shadow-2xl z-50 scrollbar-thin',
             popoverClassName
           )}
         >
@@ -73,7 +73,7 @@ export function Select({
                 setOpen(false)
               }}
               className={cn(
-                'w-full text-left px-2 py-1 rounded-[2px] text-[11px] transition-colors truncate block',
+                'w-full text-left px-2.5 py-1.5 rounded-xl text-[12px] transition-colors truncate block cursor-pointer',
                 opt.value === value
                   ? 'bg-accent-muted text-accent font-medium'
                   : 'text-base-400 hover:text-base-200 hover:bg-base-900'

@@ -35,7 +35,7 @@ export async function generateEmbedding(
     );
   }
   const model =
-    process.env.NVIDIA_EMBED_MODEL || "nvidia/llama-nemotron-embed-vl-1b-v2";
+    process.env.NVIDIA_EMBED_MODEL || "nvidia/nemotron-3.5-embed-8b";
 
   try {
     const body: Record<string, unknown> = {
@@ -45,18 +45,26 @@ export async function generateEmbedding(
     };
     if (inputType) body.input_type = inputType;
 
-    const response = await fetch(NVIDIA_EMBED_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(body),
-    });
+    const maxAttempts = 3;
+    let lastError: Error | null = null;
 
-    if (!response.ok) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const response = await fetch(NVIDIA_EMBED_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (response.ok) {
+        const data = (await response.json()) as { data: { embedding: number[] }[] };
+        return data.data[0].embedding;
+      }
+
       const errorBody = await response.text();
-      throw Object.assign(
+      lastError = Object.assign(
         new Error(
           `NVIDIA Embedding API error: ${response.status} ${errorBody}`,
         ),
@@ -64,10 +72,17 @@ export async function generateEmbedding(
           statusCode: response.status,
         },
       );
+
+      if (response.status >= 500 && attempt < maxAttempts) {
+        logger.warn({ attempt, status: response.status, model }, "NVIDIA embedding 5xx, retrying...");
+        await new Promise((r) => setTimeout(r, 400 * attempt));
+        continue;
+      }
+
+      throw lastError;
     }
 
-    const data = (await response.json()) as { data: { embedding: number[] }[] };
-    return data.data[0].embedding;
+    throw lastError!;
   } catch (err) {
     handleAIError(err, "nvidia-embedding");
   }

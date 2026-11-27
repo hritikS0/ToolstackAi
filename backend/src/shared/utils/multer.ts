@@ -11,7 +11,12 @@ export const pdfUpload = multer({
   dest: path.join(UPLOAD_DIR, "pdfs"),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype !== "application/pdf") {
+    // Some browsers report PDFs as application/octet-stream, so also
+    // validate by extension before rejecting a legitimate document.
+    const isPdf =
+      file.mimetype === "application/pdf" ||
+      (file.mimetype === "application/octet-stream" && /\.pdf$/i.test(file.originalname));
+    if (!isPdf) {
       cb(Object.assign(new Error("Only PDF files are allowed"), { statusCode: 400 }));
       return;
     }

@@ -19,7 +19,6 @@ const TasksPage = lazy(() => import('@/pages/tasks').then(m => ({ default: m.Tas
 const HabitsPage = lazy(() => import('@/pages/habits').then(m => ({ default: m.HabitsPage })))
 const NotesPage = lazy(() => import('@/pages/notes').then(m => ({ default: m.NotesPage })))
 const ProjectsPage = lazy(() => import('@/pages/projects').then(m => ({ default: m.ProjectsPage })))
-const MailPage = lazy(() => import('@/pages/mail').then(m => ({ default: m.MailPage })))
 
 export function AppRoutes() {
   return (
@@ -36,8 +35,7 @@ export function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/chat" element={<ChatPage />} />
-          <Route path="/chat/:id" element={<ChatPage />} />
+          <Route path="/chat/:id?" element={<ChatPage />} />
           {/* <Route path="/image" element={<ImageAnalyzerPage />} /> */}
           {/* <Route path="/debug" element={<CodeDebuggerPage />} /> */}
           <Route path="/conversations" element={<ConversationsPage />} />
@@ -48,7 +46,6 @@ export function AppRoutes() {
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/habits" element={<HabitsPage />} />
           <Route path="/notes" element={<NotesPage />} />
-          <Route path="/mail" element={<MailPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

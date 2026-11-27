@@ -365,6 +365,20 @@ export async function generateAiResponse(
   return { userMessage, assistantMessage };
 }
 
+function getStreamErrorMessage(err: unknown): string {
+  const statusCode = (err as { statusCode?: number })?.statusCode;
+  if (statusCode === 401 || statusCode === 403) {
+    return "Your AI provider API key is invalid or missing. Update it in Settings \u2192 API Keys.";
+  }
+  if (statusCode === 429) {
+    return "The AI provider rate limit was reached. Please try again shortly.";
+  }
+  if (statusCode === 404) {
+    return "The configured AI model is unavailable. Check your model settings.";
+  }
+  return "The AI provider could not complete this request. Please try again.";
+}
+
 function isConversationalFiller(message: string): boolean {
   const normalized = message.trim().toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, "");
   const fillers = new Set(["hi", "hello", "hey", "thanks", "thank you", "thx", "ok", "okay", "bye", "goodbye", "good morning", "good afternoon", "good evening"]);
@@ -514,16 +528,24 @@ export async function* streamAiResponse(
   } catch (err) {
     streamError = err;
     logger.error({ err, conversationId }, "streamAiResponse error");
+
+    if (!fullContent) {
+      fullContent = "I'm sorry, I encountered an error and couldn't generate a response.";
+      yield fullContent;
+    }
+    yield `__error__:${getStreamErrorMessage(err)}`;
+  } finally {
+    // Persist whatever was generated. This also runs when the client
+    // disconnects (generator.return()), so a cancelled response is not lost.
+    fullContent = fullContent.replace(/\[SYSTEM ACTION\][\s\S]*?\[END SYSTEM ACTION\]\s*/gi, '').trim();
+    if (fullContent) {
+      try {
+        await createMessageService(fullContent, conversationId, "assistant");
+      } catch (err) {
+        logger.error({ err, conversationId }, "Failed to persist assistant message");
+      }
+    }
   }
-
-  if (!fullContent && streamError) {
-    fullContent = "I'm sorry, I encountered an error and couldn't generate a response.";
-    yield fullContent;
-  }
-
-  fullContent = fullContent.replace(/\[SYSTEM ACTION\][\s\S]*?\[END SYSTEM ACTION\]\s*/gi, '').trim();
-
-  await createMessageService(fullContent, conversationId, "assistant");
 
   trackUsage({
     userId,

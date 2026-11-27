@@ -14,16 +14,16 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       type="button"
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-medium transition-all duration-75 select-none',
+        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[12px] font-medium transition-all duration-150 select-none cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent',
         'disabled:pointer-events-none disabled:opacity-40',
-        'rounded-[4px]',
-        variant === 'primary' && 'bg-accent text-neutral-950 hover:bg-accent-hover active:opacity-90',
-        variant === 'secondary' && 'bg-base-800 text-base-300 hover:text-base-200 hover:bg-base-700 border border-base-700',
-        variant === 'ghost' && 'text-base-500 hover:text-base-300 hover:bg-base-800',
-        size === 'sm' && 'h-7 px-2.5',
-        size === 'md' && 'h-8 px-3',
-        size === 'icon' && 'size-7',
+        'rounded-xl',
+        variant === 'primary' && 'bg-accent text-neutral-950 hover:bg-accent-hover active:opacity-90 shadow-sm',
+        variant === 'secondary' && 'bg-surface-alt text-base-200 hover:text-base-50 hover:bg-base-800 border border-base-800/80',
+        variant === 'ghost' && 'text-base-400 hover:text-base-100 hover:bg-base-800/70',
+        size === 'sm' && 'h-8 px-3',
+        size === 'md' && 'h-9 px-3.5',
+        size === 'icon' && 'size-8',
         className,
       )}
       {...props}
