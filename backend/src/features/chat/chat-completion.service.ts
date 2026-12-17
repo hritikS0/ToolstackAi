@@ -407,6 +407,7 @@ export async function* streamAiResponse(
   conversationId: string,
   userId: string,
   toolsConfig?: { webSearch?: boolean },
+  model?: string,
 ): AsyncGenerator<string, void, unknown> {
   const prisma = getPrismaClient();
 
@@ -474,12 +475,16 @@ export async function* streamAiResponse(
   try {
     const userKey = await getUserApiKey(userId);
     usedUserKey = !!userKey;
+    const nvidiaOptions = {
+      ...(userKey ? { apiKey: userKey } : {}),
+      ...(model ? { model } : {}),
+    };
 
     const needsToolPass = hasWorkspaceActionIntent(message);
 
     if (needsToolPass) {
       // Pass 1: Run non-streaming only when user explicitly asks for workspace actions (create task, habit, etc.)
-      const completion = await nvidia.chatCompletion(messages, userKey ? { apiKey: userKey } : {});
+      const completion = await nvidia.chatCompletion(messages, nvidiaOptions);
       const pass1Content = (completion.choices[0]?.message?.content || "")
         .replace(/\[SYSTEM ACTION\][\s\S]*?\[END SYSTEM ACTION\]\s*/gi, '').trim();
       tokensUsed = completion.usage?.total_tokens || 0;
@@ -505,7 +510,7 @@ export async function* streamAiResponse(
         ];
 
         // Pass 2: Stream final conversational response to user
-        const stream = nvidia.chatCompletionStream(secondPassMessages, userKey ? { apiKey: userKey } : {});
+        const stream = nvidia.chatCompletionStream(secondPassMessages, nvidiaOptions);
         for await (const chunk of stream) {
           fullContent += chunk;
           yield chunk;
@@ -518,7 +523,7 @@ export async function* streamAiResponse(
       }
     } else {
       // FAST PATH: Direct real-time streaming for conversational, coding, and general responses!
-      const stream = nvidia.chatCompletionStream(messages, userKey ? { apiKey: userKey } : {});
+      const stream = nvidia.chatCompletionStream(messages, nvidiaOptions);
       for await (const chunk of stream) {
         fullContent += chunk;
         yield chunk;

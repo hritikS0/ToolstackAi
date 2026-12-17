@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const providers = ["nvidia", "openai", "anthropic", "openrouter", "deepseek", "gemini"] as const;
+export const providers = ["nvidia"] as const;
 
 export const createKeySchema = z.object({
   provider: z.enum(providers),

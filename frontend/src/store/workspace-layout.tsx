@@ -335,7 +335,7 @@ export function WorkspaceLayoutProvider({ children }: { children: ReactNode }) {
     ) => {
       const t1 = primaryTool
       const t2 = secondaryTool || (t1 === 'notes' ? 'tasks' : 'notes')
-      const t3 = t1 === 'tasks' || t2 === 'tasks' ? 'habits' : 'tasks'
+      const t3 = t1 === 'tasks' || t2 === 'tasks' ? 'projects' : 'tasks'
 
       setMaximizedPanelId(null)
 

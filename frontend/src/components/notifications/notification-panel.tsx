@@ -164,7 +164,7 @@ export function NotificationPanel() {
 
             {/* Filter Tabs */}
             <div className="flex border-b border-base-800/70 bg-base-950/30 p-1.5 gap-1 text-[11px]">
-              {['all', 'task', 'habit'].map((t) => (
+              {['all', 'task'].map((t) => (
                 <button
                   key={t}
                   type="button"

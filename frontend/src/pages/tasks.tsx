@@ -8,8 +8,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
 import { formatRelativeTime } from '@/lib/utils'
 import {
-  CheckCircle2, Circle, Clock, Flag, Plus, Trash2, Filter,
-  Loader2, AlertTriangle, ChevronDown,
+  CheckCircle2, Circle, Clock, Flag, Plus, Trash2,
+  Loader2, AlertTriangle, ChevronDown, GripVertical,
 } from 'lucide-react'
 import type { Task } from '@/types/api'
 
@@ -48,10 +48,21 @@ const statusIcons: Record<string, typeof Circle> = {
   'archived': Circle,
 }
 
-function TaskCard({ task, onClick }: { task: Task; onClick: () => void }) {
+function TaskCard({
+  task,
+  onClick,
+  isDragging,
+  onDragStart,
+  onDragEnd,
+}: {
+  task: Task
+  onClick: () => void
+  isDragging?: boolean
+  onDragStart: (e: React.DragEvent, task: Task) => void
+  onDragEnd: () => void
+}) {
   const Icon = statusIcons[task.status] || Circle
   const priorityLabel = priorities.find(p => p.value === task.priority)?.label || task.priority
-  const statusLabel = statuses.find(s => s.value === task.status)?.label || task.status
 
   const formatDueDate = (date?: string | null) => {
     if (!date) return null
@@ -69,38 +80,47 @@ function TaskCard({ task, onClick }: { task: Task; onClick: () => void }) {
   const isOverdue = dueStr === 'OVERDUE'
 
   return (
-    <button
-      type="button"
+    <div
+      draggable
+      onDragStart={(e) => onDragStart(e, task)}
+      onDragEnd={onDragEnd}
       onClick={onClick}
-      className="w-full text-left rounded-[4px] border border-base-800 bg-surface p-3 hover:border-base-600 transition-colors"
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      className={`group w-full text-left rounded-2xl border border-base-800/80 bg-surface/85 p-3.5 hover:border-base-700 hover:bg-surface transition-all duration-150 cursor-grab active:cursor-grabbing select-none ${
+        isDragging ? 'opacity-40 scale-[0.98] border-accent/40' : ''
+      }`}
     >
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <div className="flex items-start gap-2 min-w-0">
-          <Icon className="size-3.5 mt-0.5 shrink-0 text-base-500" />
-          <span className="text-[12px] font-medium text-base-100 font-mono truncate">
+          <Icon className="size-4 mt-0.5 shrink-0 text-base-400" />
+          <span className="text-[13px] font-medium text-base-100 leading-snug break-words">
             {task.title}
           </span>
         </div>
+        <GripVertical className="size-3.5 text-base-600 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />
       </div>
 
       {task.description && (
-        <p className="text-[11px] text-base-500 font-mono line-clamp-2 mb-2 ml-5.5">
+        <p className="text-[12px] text-base-400 line-clamp-2 mb-2.5 ml-6 leading-relaxed">
           {task.description}
         </p>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap ml-5.5">
-        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[9px] font-mono ${priorityColors[task.priority]}`}>
+      <div className="flex items-center gap-1.5 flex-wrap ml-6">
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${priorityColors[task.priority]}`}>
           <Flag className="size-2.5 mr-1" />
           {priorityLabel}
         </span>
 
-        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[9px] font-mono ${statusColors[task.status]}`}>
-          {statusLabel}
-        </span>
-
         {dueStr && (
-          <span className={`text-[9px] font-mono ${isOverdue ? 'text-red-400' : 'text-base-500'}`}>
+          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${isOverdue ? 'text-red-400 bg-red-500/10' : 'text-base-400 bg-base-800/70'}`}>
             {dueStr}
           </span>
         )}
@@ -108,17 +128,17 @@ function TaskCard({ task, onClick }: { task: Task; onClick: () => void }) {
         {task.tags.length > 0 && (
           <div className="flex items-center gap-1 flex-wrap">
             {task.tags.slice(0, 3).map(tag => (
-              <span key={tag} className="px-1 py-0.5 rounded-[2px] text-[9px] font-mono bg-base-800 text-base-400">
+              <span key={tag} className="px-2 py-0.5 rounded-full text-[10px] bg-base-800/80 text-base-400">
                 {tag}
               </span>
             ))}
             {task.tags.length > 3 && (
-              <span className="text-[9px] font-mono text-base-600">+{task.tags.length - 3}</span>
+              <span className="text-[10px] text-base-500">+{task.tags.length - 3}</span>
             )}
           </div>
         )}
       </div>
-    </button>
+    </div>
   )
 }
 
@@ -134,21 +154,22 @@ const emptyForm = {
 
 export function TasksPage() {
   const queryClient = useQueryClient()
-  const [statusFilter, setStatusFilter] = useState<string>('')
   const [priorityFilter, setPriorityFilter] = useState<string>('')
   const [priorityDropdownOpen, setPriorityDropdownOpen] = useState(false)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [confirmClearArchived, setConfirmClearArchived] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [form, setForm] = useState({ ...emptyForm })
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
+  const [dragOverStatus, setDragOverStatus] = useState<string | null>(null)
   const formRef = useRef<HTMLDivElement>(null)
 
   const { data: tasks = [], isLoading } = useQuery({
-    queryKey: ['tasks', statusFilter, priorityFilter],
+    queryKey: ['tasks', priorityFilter],
     queryFn: async () => {
       const res = await tasksService.list({
-        status: statusFilter || undefined,
         priority: priorityFilter || undefined,
       })
       return res.data || []
@@ -171,9 +192,27 @@ export function TasksPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Task> }) => tasksService.update(id, data),
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['tasks', priorityFilter] })
+      const previous = queryClient.getQueryData<Task[]>(['tasks', priorityFilter])
+      if (previous) {
+        queryClient.setQueryData<Task[]>(
+          ['tasks', priorityFilter],
+          previous.map(t => (t.id === id ? { ...t, ...data } : t)),
+        )
+      }
+      return { previous }
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['tasks', priorityFilter], context.previous)
+      }
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] })
       setEditMode(false)
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
     },
   })
 
@@ -183,6 +222,17 @@ export function TasksPage() {
       queryClient.invalidateQueries({ queryKey: ['tasks'] })
       setSelectedTask(null)
       setDeleteTarget(null)
+    },
+  })
+
+  const clearArchivedMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map(id => tasksService.delete(id)))
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+      setConfirmClearArchived(false)
+      if (selectedTask?.status === 'archived') setSelectedTask(null)
     },
   })
 
@@ -241,17 +291,34 @@ export function TasksPage() {
     }
   }
 
-  const activeStatusFilter = statusFilter || 'all'
-  const filtered = activeStatusFilter === 'all'
-    ? tasks
-    : tasks.filter(t => t.status === activeStatusFilter)
+  const archivedTasks = tasks.filter(t => t.status === 'archived')
 
-  const sections = activeStatusFilter === 'all'
-    ? statuses.map(s => ({
-      ...s,
-      tasks: filtered.filter(t => t.status === s.value),
-    })).filter(s => s.tasks.length > 0)
-    : [{ value: activeStatusFilter, label: statuses.find(s => s.value === activeStatusFilter)?.label || '', tasks: filtered }]
+  const sections = statuses.map(s => ({
+    ...s,
+    tasks: tasks.filter(t => t.status === s.value),
+  }))
+
+  const handleDragStart = (e: React.DragEvent, task: Task) => {
+    setDraggedTaskId(task.id)
+    e.dataTransfer.setData('text/plain', task.id)
+    e.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleDragEnd = () => {
+    setDraggedTaskId(null)
+    setDragOverStatus(null)
+  }
+
+  const handleColumnDrop = (e: React.DragEvent, targetStatus: Task['status']) => {
+    e.preventDefault()
+    const taskId = e.dataTransfer.getData('text/plain') || draggedTaskId
+    setDragOverStatus(null)
+    setDraggedTaskId(null)
+    if (!taskId) return
+    const task = tasks.find(t => t.id === taskId)
+    if (!task || task.status === targetStatus) return
+    handleStatusChange(task, targetStatus)
+  }
 
   const formatDueDateFull = (date?: string | null) => {
     if (!date) return null
@@ -263,63 +330,33 @@ export function TasksPage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="p-4">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 text-base-500" />
-            <h1 className="text-sm font-medium text-base-100 font-mono">Tasks</h1>
-            <span className="text-[10px] text-base-600 font-mono">({tasks.length})</span>
-          </div>
-          <Button variant="primary" size="sm" onClick={() => { setForm({ ...emptyForm }); setShowCreate(true) }}>
-            <Plus className="size-3.5" /> New Task
-          </Button>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap pb-1.5 -mb-1.5 max-w-full">
-            <Filter className="size-3 text-base-600 shrink-0" />
-            <button
-              type="button"
-              onClick={() => setStatusFilter('')}
-              className={`px-2 py-0.5 rounded-[2px] text-[9px] font-mono transition-colors shrink-0 ${
-                !statusFilter ? 'bg-accent-muted text-accent' : 'text-base-500 hover:text-base-300 hover:bg-base-800'
-              }`}
-            >
-              All
-            </button>
-            {statuses.map(s => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === s.value ? '' : s.value)}
-                className={`px-2 py-0.5 rounded-[2px] text-[9px] font-mono transition-colors shrink-0 ${
-                  statusFilter === s.value ? 'bg-accent-muted text-accent' : 'text-base-500 hover:text-base-300 hover:bg-base-800'
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
+            <CheckCircle2 className="size-4 text-base-400" />
+            <h1 className="text-[15px] font-semibold text-base-100">Tasks</h1>
+            <span className="text-[11px] text-base-500 bg-base-900/80 px-2 py-0.5 rounded-full">{tasks.length}</span>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setPriorityDropdownOpen(!priorityDropdownOpen)}
-                className="flex items-center gap-1 h-6 rounded-[2px] border border-base-800 bg-base-950 px-2 text-[10px] font-mono text-base-400 outline-none hover:text-base-250 transition-colors"
+                className="flex items-center gap-1.5 h-8 rounded-xl border border-base-800/80 bg-surface/90 px-3 text-[12px] text-base-300 outline-none hover:text-base-100 hover:border-base-700 transition-colors cursor-pointer"
               >
                 <span>{priorities.find(p => p.value === priorityFilter)?.label || 'All Priorities'}</span>
-                <ChevronDown className="size-3 text-base-500" />
+                <ChevronDown className="size-3.5 text-base-500" />
               </button>
 
               {priorityDropdownOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setPriorityDropdownOpen(false)} />
-                  <div className="absolute right-0 mt-1 w-32 rounded-[4px] border border-base-800 bg-base-950 p-1 shadow-xl z-20">
+                  <div className="absolute right-0 mt-1.5 w-36 rounded-2xl border border-base-800/80 bg-surface/95 backdrop-blur-md p-1.5 shadow-2xl z-20">
                     <button
                       type="button"
                       onClick={() => { setPriorityFilter(''); setPriorityDropdownOpen(false) }}
-                      className={`w-full text-left px-2 py-1.5 rounded-[2px] text-[10px] font-mono transition-colors ${
-                        !priorityFilter ? 'bg-accent-muted text-accent' : 'text-base-400 hover:text-base-200 hover:bg-base-900'
+                      className={`w-full text-left px-2.5 py-1.5 rounded-xl text-[12px] transition-colors cursor-pointer ${
+                        !priorityFilter ? 'bg-accent-muted text-accent font-medium' : 'text-base-400 hover:text-base-200 hover:bg-base-800/60'
                       }`}
                     >
                       All Priorities
@@ -329,8 +366,8 @@ export function TasksPage() {
                         key={p.value}
                         type="button"
                         onClick={() => { setPriorityFilter(p.value); setPriorityDropdownOpen(false) }}
-                        className={`w-full text-left px-2 py-1.5 rounded-[2px] text-[10px] font-mono transition-colors ${
-                          priorityFilter === p.value ? 'bg-accent-muted text-accent' : 'text-base-400 hover:text-base-200 hover:bg-base-900'
+                        className={`w-full text-left px-2.5 py-1.5 rounded-xl text-[12px] transition-colors cursor-pointer ${
+                          priorityFilter === p.value ? 'bg-accent-muted text-accent font-medium' : 'text-base-400 hover:text-base-200 hover:bg-base-800/60'
                         }`}
                       >
                         {p.label}
@@ -340,6 +377,10 @@ export function TasksPage() {
                 </>
               )}
             </div>
+
+            <Button variant="primary" size="sm" onClick={() => { setForm({ ...emptyForm }); setShowCreate(true) }}>
+              <Plus className="size-3.5" /> New Task
+            </Button>
           </div>
         </div>
 
@@ -357,22 +398,76 @@ export function TasksPage() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-4">
-            {sections.map(section => (
-              <div key={section.value}>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-medium text-base-500 uppercase tracking-wider font-mono">
-                    {section.label}
-                  </span>
-                  <span className="text-[9px] text-base-600 font-mono">({section.tasks.length})</span>
+          <div className={`grid gap-4 ${sections.length > 1 ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4' : 'grid-cols-1 max-w-2xl'}`}>
+            {sections.map(section => {
+              const isDropTarget = dragOverStatus === section.value
+              return (
+                <div
+                  key={section.value}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (dragOverStatus !== section.value) setDragOverStatus(section.value)
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                      setDragOverStatus(null)
+                    }
+                  }}
+                  onDrop={(e) => handleColumnDrop(e, section.value as Task['status'])}
+                  className={`flex flex-col rounded-2xl border p-3 min-h-[240px] transition-colors duration-150 ${
+                    isDropTarget
+                      ? 'border-accent/60 bg-accent-muted/15'
+                      : 'border-base-800/60 bg-base-950/30'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3 px-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`inline-block size-2 rounded-full ${statusColors[section.value]?.split(' ')[1] || 'bg-base-600'}`} />
+                      <span className="text-[12px] font-semibold text-base-200">
+                        {section.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {section.value === 'archived' && section.tasks.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearArchived(true)}
+                          className="text-[11px] text-base-500 hover:text-red-400 px-2 py-0.5 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
+                          title="Clear all archived tasks"
+                        >
+                          Clear all
+                        </button>
+                      )}
+                      <span className="text-[11px] text-base-500 bg-base-900/80 px-2 py-0.5 rounded-full">
+                        {section.tasks.length}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 space-y-2.5">
+                    {section.tasks.length === 0 ? (
+                      <div className={`h-24 rounded-xl border border-dashed flex items-center justify-center text-[11px] transition-colors ${
+                        isDropTarget ? 'border-accent/50 text-accent' : 'border-base-800/70 text-base-600'
+                      }`}>
+                        Drop task here
+                      </div>
+                    ) : (
+                      section.tasks.map(t => (
+                        <TaskCard
+                          key={t.id}
+                          task={t}
+                          isDragging={draggedTaskId === t.id}
+                          onDragStart={handleDragStart}
+                          onDragEnd={handleDragEnd}
+                          onClick={() => { setSelectedTask(t); setEditMode(false) }}
+                        />
+                      ))
+                    )}
+                  </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {section.tasks.map(t => (
-                    <TaskCard key={t.id} task={t} onClick={() => { setSelectedTask(t); setEditMode(false) }} />
-                  ))}
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
 
@@ -663,6 +758,17 @@ export function TasksPage() {
           message="This will permanently delete this task."
           confirmLabel="Delete"
           isLoading={deleteMutation.isPending}
+          icon={<AlertTriangle className="size-5 text-red-400" />}
+        />
+
+        <Dialog
+          open={confirmClearArchived}
+          onClose={() => setConfirmClearArchived(false)}
+          onConfirm={() => clearArchivedMutation.mutate(archivedTasks.map(t => t.id))}
+          title="Clear Archived Tasks"
+          message={`This will permanently delete all ${archivedTasks.length} archived task${archivedTasks.length === 1 ? '' : 's'}.`}
+          confirmLabel="Clear all"
+          isLoading={clearArchivedMutation.isPending}
           icon={<AlertTriangle className="size-5 text-red-400" />}
         />
       </div>

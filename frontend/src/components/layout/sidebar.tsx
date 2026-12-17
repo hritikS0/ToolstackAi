@@ -4,8 +4,8 @@ import { useInfiniteQuery, useQueryClient, useMutation } from '@tanstack/react-q
 import { cn } from '@/lib/utils'
 import {
   MessageSquare, History, Settings,
-  PanelLeftClose, PanelLeft, Palette, BrainCircuit, Images,
-  ChevronDown, ChevronRight, Plus, Trophy, CheckSquare, Flame, StickyNote, FolderOpen,
+  PanelLeftClose, PanelLeft, Palette, BrainCircuit,
+  ChevronDown, ChevronRight, Plus, CheckSquare, StickyNote, FolderOpen,
   Pin, Trash2, Loader2, MoreHorizontal, Columns2, GripVertical
 } from 'lucide-react'
 import { chatService } from '@/services/chat.service'
@@ -17,11 +17,8 @@ import type { ToolId } from '@/components/workspace/panel-registry'
 
 const navItems: { id: ToolId; icon: any; label: string; path: string }[] = [
   { id: 'tasks', icon: CheckSquare, label: 'Tasks', path: '/tasks' },
-  { id: 'habits', icon: Flame, label: 'Habits', path: '/habits' },
   { id: 'projects', icon: FolderOpen, label: 'Projects', path: '/projects' },
   { id: 'notes', icon: StickyNote, label: 'Notes', path: '/notes' },
-  { id: 'goals', icon: Trophy, label: 'Goals', path: '/goals' },
-  { id: 'media', icon: Images, label: 'Media', path: '/media' },
   { id: 'brain', icon: BrainCircuit, label: 'Brain', path: '/brain' },
   { id: 'conversations', icon: History, label: 'History', path: '/conversations' },
   { id: 'settings', icon: Settings, label: 'Settings', path: '/settings' },

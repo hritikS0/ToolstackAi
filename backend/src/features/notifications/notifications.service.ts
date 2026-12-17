@@ -63,46 +63,13 @@ export async function checkDueTaskAndHabitReminders() {
       if (!existing) {
         await createAndSendNotification(task.userId, {
           type: "task",
-          title: "Task Due Today 📋",
+          title: "Task Due Today",
           message: `"${task.title}" is due today.`,
           link: "/tasks",
         });
       }
     }
-
-    // 2. Check Active Habits not completed today
-    const activeHabits = await prisma.habit.findMany({
-      where: { active: true },
-      include: {
-        completions: {
-          where: { periodStart: { gte: startOfDay, lte: endOfDay } },
-        },
-      },
-    });
-
-    for (const habit of activeHabits) {
-      if (habit.completions.length === 0) {
-        const existing = await prisma.notification.findFirst({
-          where: {
-            userId: habit.userId,
-            type: "habit",
-            link: "/habits",
-            message: { contains: habit.title },
-            createdAt: { gte: startOfDay },
-          },
-        });
-
-        if (!existing) {
-          await createAndSendNotification(habit.userId, {
-            type: "habit",
-            title: "Habit Streak Reminder",
-            message: `Don't break your streak! Complete "${habit.title}" today.`,
-            link: "/habits",
-          });
-        }
-      }
-    }
   } catch (error) {
-    console.error("Error checking due tasks & habit reminders:", error);
+    console.error("Error checking due task reminders:", error);
   }
 }

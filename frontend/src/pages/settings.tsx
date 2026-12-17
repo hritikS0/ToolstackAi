@@ -17,12 +17,7 @@ import {
 import type { UserApiKey } from '@/types/api'
 
 const providers = [
-  { id: 'nvidia', name: 'NVIDIA', desc: 'Chat, vision & embeddings' },
-  { id: 'openai', name: 'OpenAI', desc: 'GPT models' },
-  { id: 'anthropic', name: 'Anthropic', desc: 'Claude models' },
-  { id: 'openrouter', name: 'OpenRouter', desc: 'Multi-model gateway' },
-  { id: 'deepseek', name: 'DeepSeek', desc: 'DeepSeek models' },
-  { id: 'gemini', name: 'Gemini', desc: 'Google models' },
+  { id: 'nvidia', name: 'NVIDIA NIM', desc: 'Chat, vision & embeddings' },
 ]
 
 const sections = [
@@ -283,7 +278,7 @@ export function SettingsPage() {
                 <div className="px-4 py-3 md:px-5 md:py-4 border-b border-base-800 bg-surface-alt flex items-center gap-2">
                   <KeyRound className="size-4 text-base-400" />
                   <h2 className="text-[12px] font-medium text-base-200 font-mono">API Keys</h2>
-                  <span className="text-[10px] text-base-600 font-mono ml-2">Bring your own keys</span>
+                  <span className="text-[10px] text-base-600 font-mono ml-2">Optional personal NVIDIA key override</span>
                 </div>
                 <div className="p-4 md:p-5 space-y-3">
                   {providers.map(p => {

@@ -3,10 +3,7 @@ import {
   MessageSquare,
   CheckSquare,
   StickyNote,
-  Flame,
   FolderOpen,
-  Trophy,
-  Images,
   BrainCircuit,
   History,
   Settings,
@@ -18,10 +15,7 @@ export type ToolId =
   | 'chat'
   | 'tasks'
   | 'notes'
-  | 'habits'
   | 'projects'
-  | 'goals'
-  | 'media'
   | 'brain'
   | 'conversations'
   | 'settings'
@@ -61,14 +55,6 @@ export const TOOLS: Record<ToolId, Omit<ToolMeta, 'Component'> & { Component: Co
     description: 'Markdown knowledge base and scratchpad',
     Component: lazy(() => import('@/pages/notes').then(m => ({ default: m.NotesPage }))),
   },
-  habits: {
-    id: 'habits',
-    label: 'Habits',
-    path: '/habits',
-    icon: Flame,
-    description: 'Daily consistency and streak tracking',
-    Component: lazy(() => import('@/pages/habits').then(m => ({ default: m.HabitsPage }))),
-  },
   projects: {
     id: 'projects',
     label: 'Projects',
@@ -76,22 +62,6 @@ export const TOOLS: Record<ToolId, Omit<ToolMeta, 'Component'> & { Component: Co
     icon: FolderOpen,
     description: 'Milestones, repos, and project deliverables',
     Component: lazy(() => import('@/pages/projects').then(m => ({ default: m.ProjectsPage }))),
-  },
-  goals: {
-    id: 'goals',
-    label: 'Goals',
-    path: '/goals',
-    icon: Trophy,
-    description: 'Long-term targets and milestone roadmaps',
-    Component: lazy(() => import('@/pages/goals').then(m => ({ default: m.GoalsPage }))),
-  },
-  media: {
-    id: 'media',
-    label: 'Media',
-    path: '/media',
-    icon: Images,
-    description: 'Generated imagery, diagrams, and assets',
-    Component: lazy(() => import('@/pages/media').then(m => ({ default: m.MediaPage }))),
   },
   brain: {
     id: 'brain',

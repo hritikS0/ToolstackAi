@@ -4,25 +4,16 @@ import { logger } from "../../shared/utils/logger.js";
 
 const PROVIDER_BASE_URLS: Record<string, string> = {
   nvidia: "https://integrate.api.nvidia.com/v1/models",
-  openai: "https://api.openai.com/v1/models",
-  anthropic: "https://api.anthropic.com/v1/messages",
-  openrouter: "https://openrouter.ai/api/v1/models",
-  deepseek: "https://api.deepseek.com/v1/models",
-  gemini: "https://generativelanguage.googleapis.com/v1beta/models",
 };
 
 const PROVIDER_AUTH_HEADERS: Record<string, (key: string) => Record<string, string>> = {
   nvidia: (key) => ({ Authorization: `Bearer ${key}` }),
-  openai: (key) => ({ Authorization: `Bearer ${key}` }),
-  anthropic: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
-  openrouter: (key) => ({ Authorization: `Bearer ${key}` }),
-  deepseek: (key) => ({ Authorization: `Bearer ${key}` }),
-  gemini: (key) => ({ "x-goog-api-key": key }),
 };
 
 export async function hasKeys(userId: string) {
+  if (process.env.NVIDIA_API_KEY) return true;
   const prisma = getPrismaClient();
-  const count = await prisma.userApiKey.count({ where: { userId, isActive: true } });
+  const count = await prisma.userApiKey.count({ where: { userId, isActive: true, provider: "nvidia" } });
   return count > 0;
 }
 

@@ -12,6 +12,7 @@ export const messageSchema = z.object({
      tools: z.object({
           webSearch: z.boolean().optional(),
      }).optional(),
+     model: z.string().min(1).max(120).optional(),
 })
 export const getMessageSchema = z.object({
      userId : z.string().optional()

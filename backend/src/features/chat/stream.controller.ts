@@ -21,7 +21,7 @@ export async function streamChatHandler(
     return;
   }
 
-  const { message, conversationId, tools } = parsed.data;
+  const { message, conversationId, tools, model } = parsed.data;
 
   // Verify ownership before opening the stream so a bad id never starts
   // an AI request against another user's conversation.
@@ -40,7 +40,7 @@ export async function streamChatHandler(
   res.flushHeaders();
 
   try {
-    const stream = streamAiResponse(message, conversationId, userId, tools);
+    const stream = streamAiResponse(message, conversationId, userId, tools, model);
 
     for await (const chunk of stream) {
       if (res.destroyed) break;

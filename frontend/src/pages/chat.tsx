@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { chatService, getChatErrorMessage } from '@/services/chat.service'
 import { Button } from '@/components/ui/button'
-import { Composer } from '@/components/chat/composer'
+import { Composer, CHAT_MODELS, type EnhancePromptMode } from '@/components/chat/composer'
 import { MessageBlock } from '@/components/chat/message-block'
 import { useToast } from '@/components/ui/toast'
 import { formatRelativeTime, cn } from '@/lib/utils'
@@ -58,6 +58,13 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
   const fileRef = useRef<HTMLInputElement>(null)
   const pdfFileRef = useRef<HTMLInputElement>(null)
   const [input, setInput] = useState('')
+  const [selectedModel, setSelectedModel] = useState<string>(() => {
+    return localStorage.getItem('toolstack_selected_model') || CHAT_MODELS[0].id
+  })
+  const handleSelectModel = useCallback((modelId: string) => {
+    setSelectedModel(modelId)
+    localStorage.setItem('toolstack_selected_model', modelId)
+  }, [])
   const [streamingContent, setStreamingContent] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [isSending, setIsSending] = useState(false)
@@ -433,7 +440,7 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
         if (activeConvIdRef.current === convId) setStreamingContent(fullContent)
       } else {
         await chatService.streamChat(
-          { message: text, conversationId: convId, tools: { webSearch: webSearchEnabled } },
+          { message: text, conversationId: convId, tools: { webSearch: webSearchEnabled }, model: selectedModel },
           (chunk: string) => {
             if (activeConvIdRef.current !== convId) return
             fullContent += chunk
@@ -549,6 +556,28 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
     abortRef.current = null
     controller.abort()
   }, [])
+
+  const handleEnhancePrompt = useCallback(
+    async (draft: string, mode: EnhancePromptMode) => {
+      try {
+        const res = await chatService.enhancePrompt(draft, mode)
+        const enhanced = res.data?.enhanced?.trim()
+        if (!enhanced) {
+          toast.error('The AI returned an empty prompt. Please try again.', 'Enhance failed')
+          return null
+        }
+        return enhanced
+      } catch (err) {
+        // 5xx responses are already surfaced by the global axios interceptor.
+        const status = (err as { response?: { status?: number } })?.response?.status
+        if (!status || status < 500) {
+          toast.error(getChatErrorMessage(err), 'Enhance failed')
+        }
+        return null
+      }
+    },
+    [toast],
+  )
 
   const formatFileSize = (bytes: number) => {
     if (bytes > 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -869,17 +898,30 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
               </div>
             ) : (
               <div className="max-w-[820px] mx-auto py-6 px-4 sm:px-6 space-y-7">
-                {(messages as Message[]).map(msg => (
-                  <MessageBlock
-                    key={msg.id}
-                    role={msg.role as 'user' | 'assistant'}
-                    content={msg.content}
-                    timestamp={msg.createdAt ? formatRelativeTime(msg.createdAt) : undefined}
-                    imageUrl={msg.role === 'user' && msg.chatMedia?.mediaType !== 'pdf' ? msg.chatMedia?.url || undefined : undefined}
-                    pdfAttachment={msg.role === 'user' && msg.chatMedia?.mediaType === 'pdf' ? { fileName: msg.chatMedia.fileName, url: msg.chatMedia.url || undefined } : undefined}
-                    onViewPdf={() => setShowPdfViewer(true)}
-                  />
-                ))}
+                {(messages as Message[]).map((msg, idx) => {
+                  const prevUserMsg =
+                    msg.role === 'assistant'
+                      ? [...(messages as Message[]).slice(0, idx)].reverse().find(m => m.role === 'user')
+                      : undefined
+                  return (
+                    <MessageBlock
+                      key={msg.id}
+                      role={msg.role as 'user' | 'assistant'}
+                      content={msg.content}
+                      timestamp={msg.createdAt ? formatRelativeTime(msg.createdAt) : undefined}
+                      imageUrl={msg.role === 'user' && msg.chatMedia?.mediaType !== 'pdf' ? msg.chatMedia?.url || undefined : undefined}
+                      pdfAttachment={msg.role === 'user' && msg.chatMedia?.mediaType === 'pdf' ? { fileName: msg.chatMedia.fileName, url: msg.chatMedia.url || undefined } : undefined}
+                      onViewPdf={() => setShowPdfViewer(true)}
+                      onRetry={
+                        msg.role === 'assistant' && prevUserMsg && !isStreaming && !isSending
+                          ? () => {
+                              setInput(prevUserMsg.content)
+                            }
+                          : undefined
+                      }
+                    />
+                  )
+                })}
 
                 {showOptimisticUser && optimisticUserMsg && (
                   <MessageBlock
@@ -913,34 +955,6 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
                   </div>
                 )}
 
-                {isWelcomeConversation && !hasApiKeys && (
-                  <div className="rounded-[4px] border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <div className="size-6 rounded-[4px] bg-amber-500 flex items-center justify-center">
-                        <KeyRound className="size-3.5 text-neutral-950" />
-                      </div>
-                      <span className="text-sm font-semibold text-amber-400 font-mono">Connect an AI provider to get started</span>
-                    </div>
-                    <p className="text-sm text-neutral-400 font-mono leading-relaxed">
-                      Add an API key from NVIDIA, OpenAI, Anthropic, or any supported provider to unlock AI-powered chat, document analysis, and more.
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button variant="primary" size="sm" onClick={() => navigate('/settings?tab=api-keys')}>
-                        <KeyRound className="size-3.5" />
-                        Add API Key
-                      </Button>
-                      <Button variant="secondary" size="sm" onClick={() => navigate('/settings?tab=api-keys')}>
-                        <Settings className="size-3.5" />
-                        Open Settings
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/chat/${id}`)}>
-                        <ArrowRight className="size-3.5" />
-                        Explore Workspace
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
                 <div ref={messagesEndRef} />
               </div>
             )}
@@ -957,24 +971,7 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
           </div>
         )}
 
-        {id && !hasApiKeys ? (
-          <div className="shrink-0 border-t border-base-800 bg-base-950/60 backdrop-blur-sm px-4 py-3">
-            <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="size-7 rounded-[4px] bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
-                  <KeyRound className="size-3.5 text-amber-400" />
-                </div>
-                <p className="text-sm text-neutral-400 font-mono truncate">
-                  <span className="text-amber-400 font-semibold">No API key configured</span> — add one in settings to start chatting
-                </p>
-              </div>
-              <Button variant="primary" size="sm" onClick={() => navigate('/settings?tab=api-keys')}>
-                <Settings className="size-3.5" />
-                Setup
-              </Button>
-            </div>
-          </div>
-        ) : id ? (
+        {id ? (
           <Composer
             value={input}
             onChange={setInput}
@@ -1002,6 +999,9 @@ export function ChatPage({ conversationId }: { conversationId?: string } = {}) {
                 settings: { ...currentSettings, webSearch: !currentSettings.webSearch },
               })
             }}
+            onEnhance={handleEnhancePrompt}
+            selectedModel={selectedModel}
+            onSelectModel={handleSelectModel}
           />
         ) : null}
       </div>

@@ -8,15 +8,10 @@ const LoginPage = lazy(() => import('@/pages/login').then(m => ({ default: m.Log
 const RegisterPage = lazy(() => import('@/pages/register').then(m => ({ default: m.RegisterPage })))
 const DashboardPage = lazy(() => import('@/pages/dashboard').then(m => ({ default: m.DashboardPage })))
 const ChatPage = lazy(() => import('@/pages/chat').then(m => ({ default: m.ChatPage })))
-// const ImageAnalyzerPage = lazy(() => import('@/pages/image-analyzer').then(m => ({ default: m.ImageAnalyzerPage })))
-// const CodeDebuggerPage = lazy(() => import('@/pages/code-debugger').then(m => ({ default: m.CodeDebuggerPage })))
 const ConversationsPage = lazy(() => import('@/pages/conversations').then(m => ({ default: m.ConversationsPage })))
 const SettingsPage = lazy(() => import('@/pages/settings').then(m => ({ default: m.SettingsPage })))
 const BrainPage = lazy(() => import('@/pages/brain').then(m => ({ default: m.BrainPage })))
-const GoalsPage = lazy(() => import('@/pages/goals').then(m => ({ default: m.GoalsPage })))
-const MediaPage = lazy(() => import('@/pages/media').then(m => ({ default: m.MediaPage })))
 const TasksPage = lazy(() => import('@/pages/tasks').then(m => ({ default: m.TasksPage })))
-const HabitsPage = lazy(() => import('@/pages/habits').then(m => ({ default: m.HabitsPage })))
 const NotesPage = lazy(() => import('@/pages/notes').then(m => ({ default: m.NotesPage })))
 const ProjectsPage = lazy(() => import('@/pages/projects').then(m => ({ default: m.ProjectsPage })))
 
@@ -36,15 +31,10 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/chat/:id?" element={<ChatPage />} />
-          {/* <Route path="/image" element={<ImageAnalyzerPage />} /> */}
-          {/* <Route path="/debug" element={<CodeDebuggerPage />} /> */}
           <Route path="/conversations" element={<ConversationsPage />} />
           <Route path="/brain" element={<BrainPage />} />
-          <Route path="/goals" element={<GoalsPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/media" element={<MediaPage />} />
           <Route path="/tasks" element={<TasksPage />} />
-          <Route path="/habits" element={<HabitsPage />} />
           <Route path="/notes" element={<NotesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

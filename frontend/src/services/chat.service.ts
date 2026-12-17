@@ -3,6 +3,8 @@ import apiClient from '@/api/client'
 import { config } from '@/config'
 import type { Conversation, Message } from '@/types/api'
 
+export type EnhancePromptMode = 'improve' | 'concise' | 'professional' | 'detailed'
+
 interface VisionResponse {
   success: boolean
   data?: { answer: string; memorySaved?: number }
@@ -82,6 +84,10 @@ export const chatService = {
     const res = await apiClient.get<{ success: boolean; data: Message[] }>(`/chat/message?conversationId=${conversationId}`)
     return res.data
   },
+  async enhancePrompt(prompt: string, mode: EnhancePromptMode) {
+    const res = await apiClient.post<{ success: boolean; data: { enhanced: string } }>('/chat/enhance', { prompt, mode })
+    return res.data
+  },
   async visionChat(
     data: { message: string; conversationId: string; image: File },
     signal?: AbortSignal,
@@ -99,7 +105,7 @@ export const chatService = {
     return res.data
   },
   async streamChat(
-    data: { message: string; conversationId: string; tools?: { webSearch: boolean } },
+    data: { message: string; conversationId: string; tools?: { webSearch: boolean }; model?: string },
     onChunk: (chunk: string) => void,
     onMemory?: (saved: number) => void,
     onSources?: (sources: { title: string; url: string; description?: string }[]) => void,
